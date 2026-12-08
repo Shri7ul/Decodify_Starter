@@ -135,6 +135,8 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
     fail('`objects` must be an array when provided');
   } else {
     const goals: SpawnSpec[] = [];
+    const gateChannels: string[] = [];
+    const switchChannels: string[] = [];
     objects.forEach((object, index) => {
       if (!isRecord(object)) {
         fail(`objects[${index}] must be an object`);
@@ -152,7 +154,24 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
         warn(`objects[${index}] (${object.type}) is outside the map`);
       }
       if (object.type === 'goal') goals.push(object as SpawnSpec);
+
+      if (object.type === 'gate' || object.type === 'adda.switch') {
+        const channel = object.channel;
+        if (typeof channel !== 'string' || channel.trim() === '') {
+          fail(`objects[${index}] (${object.type}) needs a non-empty \`channel\``);
+        } else if (object.type === 'gate') {
+          gateChannels.push(channel);
+        } else {
+          switchChannels.push(channel);
+        }
+      }
     });
+
+    for (const channel of new Set(gateChannels)) {
+      if (!switchChannels.includes(channel)) {
+        fail(`gate channel "${channel}" has no matching adda.switch`);
+      }
+    }
 
     if (goals.length === 0) {
       fail('level has no `goal` object — it can never be completed');

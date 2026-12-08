@@ -24,6 +24,8 @@ export const TEX = {
   checkpoint: 'checkpoint',
   damBolt: 'dam-bolt',
   generator: 'generator',
+  gate: 'gate',
+  addaSwitch: 'adda-switch',
   loadShade: 'load-shade',
   goal: 'goal',
   spring: 'spring',
@@ -533,6 +535,64 @@ function drawGenerator(ctx: Ctx): void {
   ctx.fill();
 }
 
+/** A shutter barricade with a bold HARTAL banner, tall enough to block a jump. */
+function drawGate(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 64, 224);
+  ctx.fillStyle = '#2b3038';
+  ctx.fillRect(0, 0, 64, 224);
+  ctx.fillStyle = '#3c434e';
+  for (let y = 4; y < 224; y += 22) ctx.fillRect(2, y, 60, 16);
+  ctx.fillStyle = '#1b1f27';
+  ctx.fillRect(0, 0, 5, 224);
+  ctx.fillRect(59, 0, 5, 224);
+
+  // banner
+  ctx.fillStyle = '#d64545';
+  ctx.fillRect(0, 88, 64, 48);
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillRect(0, 92, 64, 3);
+  ctx.fillRect(0, 129, 64, 3);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 15px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('HARTAL', 32, 120);
+
+  // padlock
+  ctx.fillStyle = '#ffd166';
+  rounded(ctx, 25, 150, 14, 12, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(32, 150, 5, Math.PI, 0);
+  ctx.stroke();
+}
+
+/** A small adda switchboard: lever up means "ready to open". */
+function drawAddaSwitch(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 28, 28);
+  ctx.fillStyle = '#3d4450';
+  rounded(ctx, 2, 12, 24, 14, 3);
+  ctx.fill();
+  ctx.fillStyle = '#6b7a8d';
+  rounded(ctx, 5, 15, 18, 4, 2);
+  ctx.fill();
+  ctx.fillStyle = '#7ef2d0';
+  ctx.fillRect(6, 21, 5, 3);
+  ctx.fillStyle = '#ef476f';
+  ctx.fillRect(17, 21, 5, 3);
+  // lever
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(14, 14);
+  ctx.lineTo(19, 5);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  circle(ctx, 19, 5, 3);
+  ctx.fill();
+}
+
 function drawHero(ctx: Ctx): void {
   const ink = '#241a12';
   const body = '#f7a83c';
@@ -669,6 +729,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.checkpoint, 32, 44, drawCheckpoint);
   makeCanvas(scene, TEX.damBolt, 32, 32, drawDamBolt);
   makeCanvas(scene, TEX.generator, 28, 28, drawGenerator);
+  makeCanvas(scene, TEX.gate, 64, 224, drawGate);
+  makeCanvas(scene, TEX.addaSwitch, 28, 28, drawAddaSwitch);
   // Blank canvas: GameScene paints the darkness hole into it each frame.
   makeCanvas(scene, TEX.loadShade, 960, 540, () => {});
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {

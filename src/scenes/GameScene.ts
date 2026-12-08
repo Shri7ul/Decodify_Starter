@@ -5,8 +5,11 @@ import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
+import { openChannel, resetChannels } from '@/systems/channels';
 import { createPlayer } from '@/content/player';
+import type { AddaSwitch } from '@/entities/AddaSwitch';
 import type { Checkpoint } from '@/entities/Checkpoint';
+import type { Gate } from '@/entities/Gate';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { Generator } from '@/entities/Generator';
@@ -33,6 +36,8 @@ export interface WorldGroups {
   tenders: Phaser.Physics.Arcade.Group;
   checkpoints: Phaser.Physics.Arcade.Group;
   generators: Phaser.Physics.Arcade.Group;
+  gates: Phaser.Physics.Arcade.StaticGroup;
+  switches: Phaser.Physics.Arcade.Group;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -76,6 +81,10 @@ export class GameScene extends Phaser.Scene {
   private shedHintShown = false;
   private shade?: Phaser.GameObjects.Image;
 
+  // HARTAL gate channels. Snapshot = state at the last live checkpoint.
+  private openedChannels = resetChannels();
+  private gateSnapshot = resetChannels();
+
   /** Music ducks while the pause overlay is open, whoever opened it. */
   private onScenePause = (): void => audio.duck(true);
   private onSceneResume = (): void => audio.duck(false);
@@ -102,6 +111,8 @@ export class GameScene extends Phaser.Scene {
     this.shedBoostUntil = 0;
     this.shedHintShown = false;
     this.shade = undefined;
+    this.openedChannels = resetChannels();
+    this.gateSnapshot = resetChannels();
 
     // Scene listeners survive a restart, so replace them rather than stack them.
     this.events.off(Phaser.Scenes.Events.PAUSE, this.onScenePause);
@@ -121,6 +132,8 @@ export class GameScene extends Phaser.Scene {
       tenders: this.physics.add.group({ allowGravity: false }),
       checkpoints: this.physics.add.group({ allowGravity: false }),
       generators: this.physics.add.group({ allowGravity: false }),
+      gates: this.physics.add.staticGroup(),
+      switches: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
@@ -207,8 +220,10 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.groups.gates);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
+    this.physics.add.collider(this.groups.enemies, this.groups.gates);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
     this.physics.add.collider(this.groups.enemies, this.groups.platforms);
     this.physics.add.collider(this.groups.enemies, this.groups.enemies);
@@ -227,6 +242,10 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.groups.generators, (_p, object) => {
       this.handleGenerator(object as Generator);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.switches, (_p, object) => {
+      this.handleSwitch(object as AddaSwitch);
     });
 
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
@@ -302,11 +321,27 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private handleSwitch(switchboard: AddaSwitch): void {
+    const gates = this.groups.gates.getChildren() as Gate[];
+    const result = openChannel(this.openedChannels, gates, switchboard.channel);
+    this.openedChannels = result.opened;
+    if (result.newlyOpened.length === 0) return;
+
+    for (const gate of gates) {
+      if (gate.channel === switchboard.channel) gate.open();
+    }
+    switchboard.triggered = true;
+    audio.sfxCheckpoint();
+    bus.emit('toast', { text: 'HARTAL gate open — road clear!' });
+  }
+
   private handleCheckpoint(checkpoint: Checkpoint): void {
     if (!checkpoint.activate()) return;
     // The stall's tile is the *standing* tile, the same convention as
     // `playerStart`, so its centre is a safe place to put the hero back.
     this.respawn = { x: checkpoint.x, y: checkpoint.y };
+    // Gates opened up to here survive a death; later ones are rolled back.
+    this.gateSnapshot = new Set(this.openedChannels);
     audio.sfxCheckpoint();
     bus.emit('toast', { text: 'Checkpoint! Tea break saved.' });
     this.popup(checkpoint.x, checkpoint.y - 24, 'CHECKPOINT', '#7ef2d0');
@@ -423,6 +458,16 @@ export class GameScene extends Phaser.Scene {
     this.shedBoostUntil = 0;
     this.shedHintShown = false;
     this.shade?.setVisible(false);
+
+    // Roll gates back to the last checkpoint; R rebuilds from scratch.
+    this.openedChannels = new Set(this.gateSnapshot);
+    for (const gate of this.groups.gates.getChildren() as Gate[]) {
+      if (this.openedChannels.has(gate.channel)) gate.open();
+      else gate.close();
+    }
+    for (const switchboard of this.groups.switches.getChildren() as AddaSwitch[]) {
+      if (!this.openedChannels.has(switchboard.channel)) switchboard.triggered = false;
+    }
 
     this.player.kill();
     // Death is still a hurt: "blackout" is reserved for load-shedding later.

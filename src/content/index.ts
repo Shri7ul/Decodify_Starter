@@ -1,5 +1,7 @@
 import { registerEntity } from '@/core/Registry';
+import { AddaSwitch } from '@/entities/AddaSwitch';
 import { Checkpoint } from '@/entities/Checkpoint';
+import { Gate } from '@/entities/Gate';
 import { Coin } from '@/entities/Coin';
 import { Generator } from '@/entities/Generator';
 import { Goal } from '@/entities/Goal';
@@ -34,6 +36,12 @@ registerEntity('tender', (scene, spec) => new Tender(scene, spec.x, spec.y));
 registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
 
 registerEntity('generator', (scene, spec) => new Generator(scene, spec.x, spec.y));
+
+registerEntity('gate', (scene, spec) => new Gate(scene, spec.x, spec.y, String(spec.channel ?? '')));
+
+registerEntity('adda.switch', (scene, spec) =>
+  new AddaSwitch(scene, spec.x, spec.y, String(spec.channel ?? '')),
+);
 
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
 
