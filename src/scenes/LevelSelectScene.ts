@@ -27,6 +27,12 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Scenes are reused: `create` runs again on every return here, so the
+    // previous card list and cursor must be dropped or they double up and the
+    // selection points at destroyed cards.
+    this.cards = [];
+    this.selected = 0;
+
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 

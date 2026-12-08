@@ -22,6 +22,21 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     loadTuningOverrides();
     createGameTextures(this);
+    // Gameplay keys are also menu keys (arrows on level select, Space on the
+    // title). Capture them here so the browser cannot scroll the page, while
+    // Phaser still emits every key event to the scenes.
+    this.input.keyboard?.addCapture([
+      'W',
+      'A',
+      'S',
+      'D',
+      'Z',
+      'SPACE',
+      'UP',
+      'DOWN',
+      'LEFT',
+      'RIGHT',
+    ]);
     this.scene.start(SCENES.PRELOAD);
   }
 }
@@ -81,6 +96,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.resetArmed = false;
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
