@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { uiPalette } from '@/config/uiTheme';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -22,6 +23,7 @@ export class ResultScene extends Phaser.Scene {
     const level = getLevel(data.levelId);
     const next = nextLevel(data.levelId);
     const best = save.bestFor(data.levelId);
+    const palette = uiPalette(data.levelId);
 
     this.add
       .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x10251c : 0x26141a, 0.92)
@@ -49,16 +51,28 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    if (complete) {
+      this.add
+        .text(GAME.WIDTH / 2, 204, palette.resultLine, {
+          fontFamily: GAME.FONT,
+          fontSize: '18px',
+          color: palette.accentText,
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.overlay);
+    }
+
     const lines = complete
       ? [
           `Coins collected   ${data.coins}`,
           `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
-        ]
+      `Lives remaining   ${data.lives}`,
+      `Tender collected  ${gameState.levelTenders}`,
+    ]
       : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 224, lines.join('\n'), {
         fontFamily: GAME.MONO,
         fontSize: '17px',
         color: '#dbe7ff',
@@ -72,7 +86,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          332,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
@@ -92,7 +106,7 @@ export class ResultScene extends Phaser.Scene {
       new Button(this, GAME.WIDTH / 2, 422, 'Retry this level', { onClick: () => this.retry() });
       new Button(this, GAME.WIDTH / 2, 476, 'Level select', { onClick: () => this.toSelect() });
     } else if (complete) {
-      new Button(this, GAME.WIDTH / 2, 392, 'Level select', {
+      new Button(this, GAME.WIDTH / 2, 392, 'Back to Level Select', {
         primary: true,
         onClick: () => this.toSelect(),
       });

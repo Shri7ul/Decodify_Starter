@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
+import { uiPalette } from '@/config/uiTheme';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { WORLDS, type World } from '@/levels/worlds';
@@ -110,19 +111,30 @@ export class LevelSelectScene extends Phaser.Scene {
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
-    const frame = this.add.rectangle(0, 0, width, height, 0x16202e, 0.92).setOrigin(0.5);
-    frame.setStrokeStyle(2, 0xffffff, 0.2);
+    const palette = uiPalette(level.id);
+    const frame = this.add.rectangle(0, 0, width, height, palette.panel, 0.94).setOrigin(0.5);
+    frame.setStrokeStyle(2, palette.accent, unlocked ? 0.55 : 0.2);
+
+    const glyph = this.add
+      .text(0, 12, unlocked ? palette.glyph : 'X', {
+        fontFamily: GAME.MONO,
+        fontSize: '34px',
+        fontStyle: 'bold',
+        color: unlocked ? palette.accentText : '#7d8ea6',
+      })
+      .setOrigin(0.5)
+      .setAlpha(unlocked ? 0.9 : 0.5);
 
     const number = this.add
       .text(0, -height / 2 + 8, level.id, {
         fontFamily: GAME.MONO,
-        fontSize: '13px',
+        fontSize: '14px',
         color: '#9fb4cc',
       })
       .setOrigin(0.5, 0);
 
     const name = this.add
-      .text(0, -22, level.name, {
+      .text(0, -44, level.name, {
         fontFamily: GAME.FONT,
         fontSize: '22px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
@@ -133,9 +145,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const best = save.bestFor(level.id);
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
+      .text(0, 44, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: '14px',
         color: '#b9c9dd',
         align: 'center',
       })
@@ -150,7 +162,7 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const container = this.add.container(x, y, [frame, number, name, stats, badge]);
+    const container = this.add.container(x, y, [frame, number, glyph, name, stats, badge]);
     container.setSize(width, height);
     container.setInteractive({ useHandCursor: true });
 
