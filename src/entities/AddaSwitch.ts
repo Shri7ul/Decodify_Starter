@@ -25,10 +25,11 @@ export class AddaSwitch extends Phaser.Physics.Arcade.Image {
     this.body.setImmovable(true);
     this.body.setSize(22, 22);
     this.body.setOffset(3, 3);
-    this.body.checkCollision.up = false;
-    this.body.checkCollision.down = false;
-    this.body.checkCollision.left = false;
-    this.body.checkCollision.right = false;
+    // Keep the default checkCollision faces. GameScene registers this body with
+    // `physics.add.overlap`, which is separation-free, so the player still walks
+    // straight through it. Turning the faces off would make Phaser's
+    // GetOverlapX/Y report zero overlap whenever either body is moving (our
+    // idle bob keeps _dy non-zero), so the callback would never fire.
 
     scene.tweens.add({
       targets: this,
