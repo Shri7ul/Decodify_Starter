@@ -74,9 +74,13 @@ This project was built with the help of Claude (Anthropic) as the AI coding assi
 Voice lines generated with ElevenLabs (elevenlabs.io). The pre-generated mp3 files live in `public/audio/` (`jump`, `stomp`, `hurt`, `blackout`, `jam`, `win`); there are no runtime ElevenLabs calls. Sound effects and music are synthesized with WebAudio. The game runs without the mp3 files. Gameplay art is procedural canvas textures generated in `src/core/textures.ts`; `public/assets/` only holds small, unused demo PNG examples from the starter.
 
 <!-- AI-NETAR -->
-The Netar NPC can use an OpenAI-compatible endpoint for dynamic lines.
-Without any key or server, or on timeout or error, the game uses authored
-fallback lines and never stalls. No API key is stored in the repo.
+The Netar NPC uses 15 authored fallback lines by default, with no network
+request when no endpoint is configured. When an OpenAI-compatible endpoint is
+set in `.env.local`, it asks for one short fictional line with a 5 second
+deadline, filters the reply, and ignores any result arriving after a restart,
+level change or death; errors, timeouts and filtered replies fall back to the
+authored lines. No API key is stored in the repo. The generated path was
+verified with a local mock endpoint; no hosted AI service was used.
 
 ## Hackathon rules and judging
 
