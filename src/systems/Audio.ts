@@ -330,6 +330,11 @@ class AudioSystem {
     this.blip(340, 90, 0.22, 'sawtooth', 0.07);
   }
 
+  /** A low, falling hum when the lights go out. */
+  sfxBlackout(): void {
+    this.blip(180, 55, 0.4, 'sawtooth', 0.07);
+  }
+
   sfxWin(): void {
     const notes = [523, 659, 784, 1046];
     notes.forEach((frequency, index) => {

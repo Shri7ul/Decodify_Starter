@@ -23,6 +23,8 @@ export const TEX = {
   tender: 'tender',
   checkpoint: 'checkpoint',
   damBolt: 'dam-bolt',
+  generator: 'generator',
+  loadShade: 'load-shade',
   goal: 'goal',
   spring: 'spring',
   spike: 'spike',
@@ -494,6 +496,43 @@ function drawDamBolt(ctx: Ctx): void {
   ctx.fill();
 }
 
+/** A hand-portable generator: yellow case, handle, and a lightning bolt. */
+function drawGenerator(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 28, 28);
+
+  // handle
+  ctx.strokeStyle = '#3d4450';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(9, 7);
+  ctx.lineTo(9, 4);
+  ctx.lineTo(19, 4);
+  ctx.lineTo(19, 7);
+  ctx.stroke();
+
+  // case
+  ctx.fillStyle = '#d9a326';
+  rounded(ctx, 3, 7, 22, 18, 4);
+  ctx.fill();
+  ctx.fillStyle = '#ffd166';
+  rounded(ctx, 5, 9, 18, 6, 3);
+  ctx.fill();
+  ctx.fillStyle = '#8a6415';
+  ctx.fillRect(5, 21, 18, 2);
+
+  // bolt
+  ctx.fillStyle = '#7ef2d0';
+  ctx.beginPath();
+  ctx.moveTo(16, 11);
+  ctx.lineTo(11, 18);
+  ctx.lineTo(15, 18);
+  ctx.lineTo(12, 24);
+  ctx.lineTo(19, 16);
+  ctx.lineTo(15, 16);
+  ctx.closePath();
+  ctx.fill();
+}
+
 function drawHero(ctx: Ctx): void {
   const ink = '#241a12';
   const body = '#f7a83c';
@@ -629,6 +668,9 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.tender, 24, 24, drawTender);
   makeCanvas(scene, TEX.checkpoint, 32, 44, drawCheckpoint);
   makeCanvas(scene, TEX.damBolt, 32, 32, drawDamBolt);
+  makeCanvas(scene, TEX.generator, 28, 28, drawGenerator);
+  // Blank canvas: GameScene paints the darkness hole into it each frame.
+  makeCanvas(scene, TEX.loadShade, 960, 540, () => {});
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';

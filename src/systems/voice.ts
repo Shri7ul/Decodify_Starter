@@ -8,6 +8,7 @@ const COOLDOWN: Record<string, number> = {
   hurt: 400,
   jam: 120,
   win: 900,
+  blackout: 1500,
 };
 
 /** One reusable sound per line, so a long run never leaks sound objects. */

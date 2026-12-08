@@ -3,7 +3,7 @@ import { audio } from '@/systems/Audio';
 import { playVoice } from '@/systems/voice';
 
 /** Every action that has a recorded voice line. `blackout` is reserved. */
-export type SfxKey = 'jump' | 'stomp' | 'hurt' | 'jam' | 'win';
+export type SfxKey = 'jump' | 'stomp' | 'hurt' | 'jam' | 'win' | 'blackout';
 
 /** The jump voice line is a treat, not a metronome. */
 const JUMP_VOICE_GAP_MS = 8000;
@@ -42,6 +42,9 @@ export function playSfx(scene: Phaser.Scene, key: SfxKey): void {
       break;
     case 'win':
       audio.sfxWin();
+      break;
+    case 'blackout':
+      audio.sfxBlackout();
       break;
   }
 }

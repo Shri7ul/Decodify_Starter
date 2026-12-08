@@ -99,6 +99,24 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
   unknown.forEach((char) => fail(`map uses "${char}" but the legend does not define it`));
 
   // ---- spawn -----------------------------------------------------------
+  // ---- load shedding ----------------------------------------------------
+  if (level.loadShedding !== undefined) {
+    const shed = level.loadShedding as unknown as Record<string, unknown>;
+    if (!isRecord(shed)) {
+      fail('`loadShedding` must be an object');
+    } else {
+      for (const key of ['fromX', 'onMs', 'warnMs', 'darkMs']) {
+        if (!isFiniteNumber(shed[key])) fail(`\`loadShedding.${key}\` must be a finite number`);
+      }
+      if (isFiniteNumber(shed.fromX) && (shed.fromX < 0 || shed.fromX >= width)) {
+        fail('`loadShedding.fromX` is outside the map');
+      }
+      if (isFiniteNumber(shed.onMs) && shed.onMs < 0) fail('`loadShedding.onMs` must be >= 0');
+      if (isFiniteNumber(shed.warnMs) && shed.warnMs < 0) fail('`loadShedding.warnMs` must be >= 0');
+      if (isFiniteNumber(shed.darkMs) && shed.darkMs <= 0) fail('`loadShedding.darkMs` must be > 0');
+    }
+  }
+
   const start = level.playerStart as { x: number; y: number };
   if (!isFiniteNumber(start.x) || !isFiniteNumber(start.y)) {
     fail('`playerStart.x/y` must be numbers');

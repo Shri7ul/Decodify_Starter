@@ -29,6 +29,18 @@ export interface SpawnSpec {
  * A level is plain JSON: a rectangular ASCII map plus a list of objects.
  * See docs/LEVEL_FORMAT.md for a guided tour.
  */
+/** A repeating power cut in the second half of a level. All times in ms. */
+export interface LoadSheddingConfig {
+  /** First tile column inside the dark zone. */
+  fromX: number;
+  /** Steady light before the warning. */
+  onMs: number;
+  /** Flickering warning before the cut. */
+  warnMs: number;
+  /** Darkness before the cycle repeats. */
+  darkMs: number;
+}
+
 export interface LevelDef {
   id: string;
   world: number;
@@ -47,6 +59,8 @@ export interface LevelDef {
   objects?: SpawnSpec[];
   /** Short line shown when the level starts. */
   hint?: string;
+  /** Optional load-shedding cycle; absent means the level stays lit. */
+  loadShedding?: LoadSheddingConfig;
 }
 
 export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'jam' | 'bazaar';

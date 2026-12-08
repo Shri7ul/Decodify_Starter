@@ -9,6 +9,7 @@ import { createPlayer } from '@/content/player';
 import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
+import type { Generator } from '@/entities/Generator';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
@@ -19,6 +20,7 @@ import { audio } from '@/systems/Audio';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
+import { phaseAt, type ShedPhase } from '@/systems/loadShedding';
 import { save } from '@/systems/SaveManager';
 import { playSfx } from '@/systems/sfx';
 import { isStomp } from '@/systems/stomp';
@@ -30,6 +32,7 @@ export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
   tenders: Phaser.Physics.Arcade.Group;
   checkpoints: Phaser.Physics.Arcade.Group;
+  generators: Phaser.Physics.Arcade.Group;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -66,6 +69,12 @@ export class GameScene extends Phaser.Scene {
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
+  // Load shedding. All of these are per-run and reset in create()/killPlayer().
+  private shedElapsed = 0;
+  private shedPhase: ShedPhase = 'on';
+  private shedBoostUntil = 0;
+  private shade?: Phaser.GameObjects.Image;
+
   /** Music ducks while the pause overlay is open, whoever opened it. */
   private onScenePause = (): void => audio.duck(true);
   private onSceneResume = (): void => audio.duck(false);
@@ -87,6 +96,10 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.tenderTotal = (def.objects ?? []).filter((object) => object.type === 'tender').length;
     this.platformPrev.clear();
+    this.shedElapsed = 0;
+    this.shedPhase = 'on';
+    this.shedBoostUntil = 0;
+    this.shade = undefined;
 
     // Scene listeners survive a restart, so replace them rather than stack them.
     this.events.off(Phaser.Scenes.Events.PAUSE, this.onScenePause);
@@ -105,6 +118,7 @@ export class GameScene extends Phaser.Scene {
       coins: this.physics.add.group({ allowGravity: false }),
       tenders: this.physics.add.group({ allowGravity: false }),
       checkpoints: this.physics.add.group({ allowGravity: false }),
+      generators: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
@@ -122,6 +136,14 @@ export class GameScene extends Phaser.Scene {
     this.player = createPlayer(this, spawn.x, spawn.y);
 
     this.setupCamera();
+    if (def.loadShedding) {
+      this.shade = this.add
+        .image(0, 0, TEX.loadShade)
+        .setOrigin(0)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.effects + 5)
+        .setVisible(false);
+    }
     this.setupCollisions();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
@@ -164,6 +186,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.update(time, delta);
     this.carryRiders();
+    this.updateLoadShedding(time, delta);
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -198,6 +221,10 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
       this.handleCheckpoint(object as Checkpoint);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.generators, (_p, object) => {
+      this.handleGenerator(object as Generator);
     });
 
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
@@ -323,11 +350,72 @@ export class GameScene extends Phaser.Scene {
     this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
   }
 
+  /* ---------------------------------------------------- load shedding */
+
+  private updateLoadShedding(time: number, delta: number): void {
+    const cfg = this.levelDef.loadShedding;
+    if (!cfg || !this.shade) return;
+
+    if (this.player.x < cfg.fromX * this.level.tileSize) {
+      this.shade.setVisible(false);
+      return;
+    }
+
+    const boosted = time < this.shedBoostUntil;
+    // A paused scene does not run update(), so the cycle freezes by itself.
+    if (!boosted) this.shedElapsed += Math.min(delta, 50);
+    const phase = boosted ? 'on' : phaseAt(this.shedElapsed, cfg);
+    if (phase === 'dark' && this.shedPhase !== 'dark') playSfx(this, 'blackout');
+    this.shedPhase = phase;
+
+    this.shade.setVisible(phase !== 'on');
+    if (phase === 'on') return;
+
+    const dark = phase === 'dark' ? 0.9 : 0.16 + 0.26 * Math.abs(Math.sin(time / 70));
+    const cam = this.cameras.main;
+    this.drawShade(dark, this.player.x - cam.scrollX, this.player.y - cam.scrollY - 8);
+  }
+
+  /** Paint darkness with a soft transparent hole around the player. */
+  private drawShade(darkness: number, cx: number, cy: number): void {
+    const texture = this.textures.get(TEX.loadShade) as Phaser.Textures.CanvasTexture;
+    const ctx = texture.getContext();
+    ctx.clearRect(0, 0, GAME.WIDTH, GAME.HEIGHT);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = `rgba(4, 6, 14, ${darkness})`;
+    ctx.fillRect(0, 0, GAME.WIDTH, GAME.HEIGHT);
+
+    const radius = 190;
+    const hole = ctx.createRadialGradient(cx, cy, 18, cx, cy, radius);
+    hole.addColorStop(0, 'rgba(0,0,0,1)');
+    hole.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = hole;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    texture.refresh();
+  }
+
+  private handleGenerator(generator: Generator): void {
+    if (!generator.collect()) return;
+    this.shedBoostUntil = this.time.now + 4500;
+    audio.sfxTender();
+    this.popup(generator.x, generator.y - 12, '+LIGHT', '#ffd166');
+    bus.emit('toast', { text: 'Power restored for a few seconds!' });
+  }
+
   /* ------------------------------------------------------------- state */
 
   private killPlayer(): void {
     if (this.dying || this.finished) return;
     this.dying = true;
+    // A new attempt starts with a fresh power cycle and no generator boost.
+    this.shedElapsed = 0;
+    this.shedPhase = 'on';
+    this.shedBoostUntil = 0;
+    this.shade?.setVisible(false);
 
     this.player.kill();
     // Death is still a hurt: "blackout" is reserved for load-shedding later.

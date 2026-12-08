@@ -7,7 +7,7 @@ Six short voice lines, loaded automatically by `PreloadScene`:
 | `jump`     | `jump.mp3`     | player jumps (voice at most once every 8 s)      |
 | `stomp`    | `stomp.mp3`    | walker or CNG stomped                            |
 | `hurt`     | `hurt.mp3`     | player loses a heart, or dies                    |
-| `blackout` | `blackout.mp3` | reserved for load-shedding — not wired yet       |
+| `blackout` | `blackout.mp3` | load-shedding: once when darkness begins         |
 | `jam`      | `jam.mp3`      | Jam stomped (replaces the stomp line)            |
 | `win`      | `win.mp3`      | level complete (never interrupted by other lines) |
 
