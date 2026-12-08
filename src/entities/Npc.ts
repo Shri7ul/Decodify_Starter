@@ -3,6 +3,11 @@ import { DEPTH, GAME } from '@/config/game';
 import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
+/** How long after the last overlap frame the player still counts as "inside". */
+const ENTER_GRACE_MS = 250;
+/** Minimum time between two lines, so brushing past cannot spam them. */
+const MIN_LINE_GAP_MS = 400;
+
 export interface NpcOptions {
   name: string;
   lines: string[];
@@ -22,7 +27,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   readonly npcName: string;
   private lines: string[];
   private lineIndex = 0;
-  private nextTalkAt = 0;
+  private lastTouchAt = -Infinity;
+  private lastLineAt = -Infinity;
   private bubble?: Phaser.GameObjects.Text;
   private label: Phaser.GameObjects.Text;
 
@@ -65,11 +71,20 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.lineIndex = 0;
   }
 
-  /** Show the next line. Ignored if the player is still reading. */
+  /**
+   * Show the next line when the player *enters* range.
+   *
+   * `GameScene` calls this every frame the player overlaps, so the first call
+   * of a visit advances the dialogue and the rest are ignored. Standing next
+   * to the NPC no longer cycles through every line.
+   */
   talk(time: number): void {
-    if (time < this.nextTalkAt) return;
-    this.nextTalkAt = time + 1200;
+    const stillInside = time - this.lastTouchAt <= ENTER_GRACE_MS;
+    this.lastTouchAt = time;
+    if (stillInside) return;
+    if (time - this.lastLineAt < MIN_LINE_GAP_MS) return;
 
+    this.lastLineAt = time;
     const line = this.lines[this.lineIndex % this.lines.length];
     this.lineIndex += 1;
     this.showBubble(line);

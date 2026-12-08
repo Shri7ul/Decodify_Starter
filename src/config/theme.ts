@@ -29,6 +29,15 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0b8a8,
     accent: 0xe38f5c,
   },
+  // Hazy Dhaka daytime: warm dust in the air, muted ground so the hero's
+  // orange, the walkers' purple and the coins stay readable on top.
+  jam: {
+    sky: 0xc9c1ac,
+    hillFar: 0xa89d85,
+    hillNear: 0x7c7259,
+    cloud: 0xf0e7d4,
+    accent: 0xa8612f,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {
