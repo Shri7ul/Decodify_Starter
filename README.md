@@ -27,11 +27,16 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Jump | `Space`, `W`, `Z`, or Up |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
+| Sound on/off | `M` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Sound is on by default: a
+code-made WebAudio soundtrack plus jump, coin and Tender effects, and six voice
+lines loaded from `public/audio/`. Press `M` in any scene to silence everything;
+the choice is remembered between sessions. Voice lines generated with
+ElevenLabs (elevenlabs.io).
 
 ## Hackathon rules and judging
 
@@ -54,8 +59,9 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- **1-1 "Mirpur Road"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
 - **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
+- **Code-made audio** in `src/systems/Audio.ts` (music, coin, jump, Tender, stomp, win) with optional voice lines in `public/audio/` and a persisted `M` mute key.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
 - **Unit and E2E tests** via Vitest and Playwright (`tests/`).
@@ -75,7 +81,7 @@ src/
   entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
   levels/                 worlds.ts + world1/*.json
   scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
-  systems/                input, save, run state, level builder
+  systems/                input, save, run state, level builder, audio, voice, sfx
   ui/                     Button, TuningPanel, TouchControls
   utils/                  math, level validation
 public/

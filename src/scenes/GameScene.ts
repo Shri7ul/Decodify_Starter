@@ -14,10 +14,12 @@ import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import type { Tender } from '@/entities/Tender';
 import { getLevel, nextLevel } from '@/levels/worlds';
+import { audio } from '@/systems/Audio';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
+import { playSfx } from '@/systems/sfx';
 import { isStomp } from '@/systems/stomp';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
@@ -59,6 +61,10 @@ export class GameScene extends Phaser.Scene {
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
+  /** Music ducks while the pause overlay is open, whoever opened it. */
+  private onScenePause = (): void => audio.duck(true);
+  private onSceneResume = (): void => audio.duck(false);
+
   constructor() {
     super(SCENES.GAME);
   }
@@ -76,6 +82,12 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.tenderTotal = (def.objects ?? []).filter((object) => object.type === 'tender').length;
     this.platformPrev.clear();
+
+    // Scene listeners survive a restart, so replace them rather than stack them.
+    this.events.off(Phaser.Scenes.Events.PAUSE, this.onScenePause);
+    this.events.off(Phaser.Scenes.Events.RESUME, this.onSceneResume);
+    this.events.on(Phaser.Scenes.Events.PAUSE, this.onScenePause);
+    this.events.on(Phaser.Scenes.Events.RESUME, this.onSceneResume);
     gameState.startLevel(def.id);
     input.clearTransient();
 
@@ -122,6 +134,8 @@ export class GameScene extends Phaser.Scene {
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
+      // Restarting or quitting while paused must not leave the music ducked.
+      audio.duck(false);
     });
   }
 
@@ -211,6 +225,7 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     gameState.addCoin();
+    audio.sfxCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -218,6 +233,7 @@ export class GameScene extends Phaser.Scene {
     if (!tender.collect()) return;
     const isFirst = gameState.levelTenders === 0;
     gameState.addTender();
+    audio.sfxTender();
     this.burst(tender.x, tender.y, 0xf4f8ff, 10);
     this.popup(tender.x, tender.y, 'TENDER +50', '#7ef2d0');
 
@@ -252,12 +268,14 @@ export class GameScene extends Phaser.Scene {
       enemy.kill();
       player.bounce(enemy.stompBounce);
       gameState.addScore(enemy.points);
+      playSfx(this, enemy.texture.key === TEX.jam ? 'jam' : 'stomp');
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
       return;
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
+    playSfx(this, 'hurt');
     this.burst(player.x, player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
   }
@@ -278,6 +296,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    playSfx(this, 'blackout');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -299,6 +318,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
+    playSfx(this, 'win');
 
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,

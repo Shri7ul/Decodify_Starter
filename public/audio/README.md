@@ -1,30 +1,38 @@
-# Put your audio here
+# Voice lines
 
-The base game is **silent on purpose**. Sound is
-[challenge 11](../docs/CHALLENGES.md#challenge-11--give-it-a-voice), an opt-in.
+Six short voice lines, loaded automatically by `PreloadScene`:
 
-Suggested files:
+| Key        | File           | When                   |
+| ---------- | -------------- | ---------------------- |
+| `jump`     | `jump.mp3`     | player jumps           |
+| `stomp`    | `stomp.mp3`    | enemy stomped          |
+| `hurt`     | `hurt.mp3`     | player takes a hit     |
+| `blackout` | `blackout.mp3` | player dies            |
+| `jam`      | `jam.mp3`      | a Jam enemy is stomped |
+| `win`      | `win.mp3`      | level complete         |
 
-| Key     | File        | When                |
-| ------- | ----------- | ------------------- |
-| `jump`  | `jump.wav`  | player jumps        |
-| `coin`  | `coin.wav`  | coin collected      |
-| `stomp` | `stomp.wav` | enemy stomped       |
-| `music` | `music.ogg` | looping level theme |
+The background music and the coin / jump / Tender / stomp / win effects are
+generated with WebAudio in `src/systems/Audio.ts` — they need no files.
 
-Load them in `src/scenes/BootScene.ts` → `PreloadScene.preload()`:
+## Safe to delete
 
-```ts
-this.load.audio('jump', 'audio/jump.wav');
-this.load.audio('music', 'audio/music.ogg');
-```
+A missing or broken mp3 never crashes the game and never blocks boot:
 
-Keep files small, and guard playback so deleting this folder never breaks the
-game:
+- `PreloadScene` logs a `loaderror` warning and continues.
+- `playVoice()` checks the audio cache before playing and returns `false` when
+  the file is absent, so `playSfx()` falls back to the synth effect.
 
-```ts
-if (scene.sound.get(key)) scene.sound.play(key, { volume: 0.6 });
-```
+Only one voice line plays at a time, and each has a short cooldown so rapid
+actions do not stack.
 
-Only use audio you can license. Record the source and license in
-`docs/ASSETS.md` or a `CREDITS.md`.
+## Mute
+
+`M` toggles all sound (music, effects and voice) in every scene. The setting is
+stored in `localStorage` under `decodify.audio.v1` and survives a reload. A small
+`M: sound on/off` badge sits at the bottom of the screen.
+
+## Credits
+
+Voice lines generated with ElevenLabs (elevenlabs.io). Keep files small and only
+ship audio you are allowed to use; record the source in `docs/ASSETS.md` or a
+`CREDITS.md`.

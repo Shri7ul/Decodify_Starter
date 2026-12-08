@@ -54,6 +54,29 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // Chrome rejects the promise returned by `decodeAudioData` even when the
+    // callback form is used. Phaser's loader relies on those callbacks, so a
+    // missing voice file would surface as an unhandled rejection. Ignore only
+    // that specific error; everything else still reaches the console.
+    if (typeof window !== 'undefined') {
+      window.addEventListener('unhandledrejection', (event) => {
+        const reason: unknown = event.reason;
+        if (reason instanceof DOMException && reason.name === 'EncodingError') {
+          event.preventDefault();
+        }
+      });
+    }
+
+    // Voice lines are optional assets. A missing or undecodable file must never
+    // stop the boot: Phaser emits `loaderror`, we log it, and the game falls
+    // back to the synth effects in src/systems/sfx.ts.
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      console.warn(`[audio] could not load "${file.key}" — using the synth fallback.`);
+    });
+    for (const key of ['jump', 'stomp', 'hurt', 'blackout', 'jam', 'win']) {
+      this.load.audio(key, `audio/${key}.mp3`);
+    }
+
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
@@ -146,7 +169,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
+        'A / D or ← →   move      SPACE   jump      ESC   pause      M   sound      ~   tuning',
         {
           fontFamily: GAME.MONO,
           fontSize: '13px',
