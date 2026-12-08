@@ -27,10 +27,10 @@ export class Checkpoint extends Phaser.Physics.Arcade.Image {
     this.body.setImmovable(true);
     this.body.setSize(26, 40);
     this.body.setOffset(3, 4);
-    this.body.checkCollision.up = false;
-    this.body.checkCollision.down = false;
-    this.body.checkCollision.left = false;
-    this.body.checkCollision.right = false;
+    // Keep the default checkCollision faces. GameScene uses `overlap`, which
+    // never separates, so the player still walks through. Disabling the faces
+    // makes Phaser's GetOverlapX/Y report zero overlap whenever either body is
+    // moving (e.g. a player jumping past the stall), so activation is missed.
 
     scene.groups.checkpoints.add(this);
   }
