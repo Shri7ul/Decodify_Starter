@@ -19,6 +19,7 @@ export class HudScene extends Phaser.Scene {
   private tenderText?: Phaser.GameObjects.Text;
   private tenderTotal = 0;
   private toast!: Phaser.GameObjects.Text;
+  private toastTimer?: Phaser.Time.TimerEvent;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -29,6 +30,7 @@ export class HudScene extends Phaser.Scene {
 
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
+    this.toastTimer = undefined;
     // Scenes are reused: `create` runs again on every level start. The Tender
     // counter is only built for levels that contain one, so without this reset
     // a level without Tenders would keep the previous level's destroyed Text
@@ -125,6 +127,8 @@ export class HudScene extends Phaser.Scene {
     }
 
     this.events.once('shutdown', () => {
+      this.toastTimer?.remove();
+      this.toastTimer = undefined;
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
       this.touch?.destroy();
@@ -142,6 +146,10 @@ export class HudScene extends Phaser.Scene {
   }
 
   private showToast(text: string): void {
+    // A new toast owns the fade timer: the previous toast's pending fade must
+    // not cut this one short.
+    this.toastTimer?.remove();
+    this.toastTimer = undefined;
     this.tweens.killTweensOf(this.toast);
     this.toast.setText(text).setAlpha(0);
 
@@ -150,7 +158,8 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.toastTimer = this.time.delayedCall(4200, () => {
+          this.toastTimer = undefined;
           this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
         });
       },

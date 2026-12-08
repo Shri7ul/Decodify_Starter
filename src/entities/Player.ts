@@ -39,6 +39,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  /** Stop a second jump being accepted from a stale ground flag on liftoff. */
+  private lastJumpAt = -Infinity;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -67,13 +69,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead) return;
 
     const dt = Math.min(delta, 40) / 1000;
-    const onGround = this.body.blocked.down;
+    // At high refresh rates the body can still report `blocked.down` for a
+    // frame after the jump was applied. Do not refresh coyote time while
+    // travelling upward.
+    const onGround = this.body.blocked.down && this.body.velocity.y >= -10;
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
 
     // --- coyote time + jump buffer -------------------------------------
-    this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
+    // An upward velocity means we already jumped: any leftover grace time is
+    // stale, even if the body has not separated from the floor yet.
+    this.coyote =
+      this.body.velocity.y < -10 ? 0 : onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
     if (input.consumeJump()) this.buffer = TUNING.jumpBufferMs;
     else this.buffer = Math.max(0, this.buffer - delta);
 
@@ -91,16 +99,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // --- jump ------------------------------------------------------------
     // A grounded jump wins. If there is no coyote time left, the subclass gets
     // a chance to spend the press on an air jump instead.
-    if (this.buffer > 0) {
+    if (this.buffer > 0 && time - this.lastJumpAt >= 140) {
       if (this.coyote > 0) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        this.lastJumpAt = time;
         playSfx(this.scene, 'jump');
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        this.lastJumpAt = time;
         playSfx(this.scene, 'jump');
       }
     }
@@ -109,6 +119,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (!input.jumpHeld && !this.jumpCutDone && this.body.velocity.y < 0) {
       this.body.setVelocityY(this.body.velocity.y * TUNING.jumpCut);
       this.jumpCutDone = true;
+    }
+
+    // --- horizontal map bounds -------------------------------------------
+    // Only X is clamped: falling below the map must still kill the player.
+    const bounds = this.scene.physics.world.bounds;
+    const minX = bounds.left + this.body.halfWidth;
+    const maxX = bounds.right - this.body.halfWidth;
+    if (this.x < minX) {
+      this.x = minX;
+      if (this.body.velocity.x < 0) this.body.setVelocityX(0);
+    } else if (this.x > maxX) {
+      this.x = maxX;
+      if (this.body.velocity.x > 0) this.body.setVelocityX(0);
     }
 
     // --- animation -------------------------------------------------------
@@ -202,6 +225,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.coyote = 0;
     this.buffer = 0;
     this.jumpCutDone = true;
+    this.lastJumpAt = -Infinity;
     this.play(PLAYER_ANIM.idle, true);
   }
 }

@@ -224,10 +224,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private bindKeys(): void {
-    this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
-    this.input.keyboard?.on('keydown-P', () => this.pauseGame());
-    this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
+    this.input.keyboard?.on('keydown-ESC', (event: KeyboardEvent) => {
+      if (!event.repeat) this.pauseGame();
+    });
+    this.input.keyboard?.on('keydown-P', (event: KeyboardEvent) => {
+      if (!event.repeat) this.pauseGame();
+    });
+    this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) => {
+      if (event.repeat || this.finished || this.dying) return;
+      this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -280,8 +285,12 @@ export class GameScene extends Phaser.Scene {
 
   private handleEnemy(enemy: Enemy): void {
     if (!enemy.alive) return;
-
     const player = this.player;
+    // A side hit knocks the player upward. Without this guard, the follow-up
+    // overlap one frame later sits just above the enemy's top and is wrongly
+    // scored as a stomp (playing "stomp"/"jam" instead of "hurt").
+    if (player.isInvulnerable(this.time.now)) return;
+
     const stomping = isStomp({
       velocityY: player.body.velocity.y,
       previousBottom: this.prevPlayerBottom,

@@ -189,7 +189,12 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
     this.input.keyboard?.on('keydown-SPACE', () => this.play());
     this.input.once('pointerdown', () => this.play());
-    this.input.keyboard?.on('keydown-R', () => this.resetProgress());
+    this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) => {
+      // Phaser emits keydown-R for every OS auto-repeat. Holding R must not
+      // arm and immediately spend the two-press erase.
+      if (event.repeat) return;
+      this.resetProgress();
+    });
   }
 
   private play(): void {

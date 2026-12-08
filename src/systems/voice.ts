@@ -32,6 +32,8 @@ audio.subscribe((muted) => {
  * fall back to a synth blip instead of going silent.
  */
 export function playVoice(scene: Phaser.Scene, key: string): boolean {
+  // Dev-only trace: which line was actually requested (and therefore played).
+  if (import.meta.env.DEV) console.debug('[voice]', key);
   if (audio.isMuted) return true;
   if (winLock) return true;
   if (!scene.cache.audio.exists(key)) return false;

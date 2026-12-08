@@ -49,13 +49,24 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    this.input.keyboard?.on('keydown-ESC', () => this.resume());
-    this.input.keyboard?.on('keydown-P', () => this.resume());
-    this.input.keyboard?.on('keydown-R', () => this.restart());
-    this.input.keyboard?.on('keydown-Q', () => this.quit());
+    // Phaser emits these for OS key repeat too. One press = one action.
+    this.input.keyboard?.on('keydown-ESC', (event: KeyboardEvent) => {
+      if (!event.repeat) this.resume();
+    });
+    this.input.keyboard?.on('keydown-P', (event: KeyboardEvent) => {
+      if (!event.repeat) this.resume();
+    });
+    this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) => {
+      if (!event.repeat) this.restart();
+    });
+    this.input.keyboard?.on('keydown-Q', (event: KeyboardEvent) => {
+      if (!event.repeat) this.quit();
+    });
   }
 
   private resume(): void {
+    // A jump pressed while paused must not fire on the first frame back.
+    input.clearTransient();
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
   }
