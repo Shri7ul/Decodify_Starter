@@ -1,8 +1,18 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify: Dhaka Dash
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+**Live demo:** https://triodes-game.vercel.app/
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+Decodify: Dhaka Dash is a satirical 2D platformer set in a fictional Dhaka, where a commuting hero dodges traffic, haggling crowds and ferry queues across three short levels. Its signature mechanic is **load-shedding**: the lights cycle through on, warning and dark phases, shrinking your view until you find a generator. Coins, Tenders, stompable enemies, moving platforms, tea-stall checkpoints, Hartal gates and chatty NPCs fill out the run. The game is built with Phaser 3 + TypeScript and remains a data-driven starter: levels are JSON, and every feature is a small module you can extend.
+
+## How to run
+
+```bash
+npm install
+npm run dev
+npm run check
+```
+
+On Windows PowerShell, use `npm.cmd` instead of `npm` if the script execution policy blocks it (for example `npm.cmd run check`). Open the printed URL and press Enter to start. `npm run check` runs the Decodify identity check, secret scan, level validation, typecheck, unit tests and production build.
 
 ## Prerequisites and quickstart
 
@@ -30,13 +40,43 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Sound on/off | `M` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
-| Erase saved progress | `R` twice on the title screen |
+| Erase saved progress | `R` twice on the title screen (hold is ignored) |
+| Start / advance | `Enter` or `Space` |
 
-Touch devices get on-screen controls automatically. Sound is on by default: a
+On the Level Select screen, **`U` unlocks all levels** so you can jump straight to any stage. Touch devices get on-screen controls automatically. Sound is on by default: a
 code-made WebAudio soundtrack plus jump, coin and Tender effects, and six voice
 lines loaded from `public/audio/`. Press `M` in any scene to silence everything;
 the choice is remembered between sessions. Voice lines generated with
 ElevenLabs (elevenlabs.io).
+
+## Levels
+
+- **1-1 Mirpur Road** — a traffic-jammed teaching level: small gaps, coins, a safe middle with a tea-stall checkpoint, and a oneway overbridge before the office-bus-stop goal.
+- **1-2 Bazaar Run** — awning rooftops hide Tenders, Dam-er Bolts hop with a visible squash, and the second half goes dark with load-shedding and generators.
+- **1-3 Launch Ghat** — ride moving ferries over the water, tap Chaer Adda switches to open Hartal gates, and cross a final blackout stretch to the launch terminal.
+
+## Custom mechanics and entities
+
+- **Load-shedding** cycles through `on`, `warning` and `dark` phases inside designated zones. Darkness dims the world with a soft light around the player while the HUD and nearby enemies stay readable; a **generator** pickup restores light for a few seconds. Zones contain no pits or spikes.
+- **Jam** is a stompable traffic enemy; **CNG** is a charging enemy; **Dam-er Bolt** hops in a steady rhythm with a squash telegraph and never walks off a ledge.
+- **Tender** pickups are optional risk/reward collectibles. Collect **all** Tenders in a level to get **+1 life (up to the maximum) and +300 points** once per attempt.
+- **Tea-stall checkpoints** save your respawn spot. Coins, Tenders and score already collected stay collected; lives are not restored. Gates opened before the checkpoint stay open after a death; `R` resets everything.
+- **Hartal gates** and **Chaer Adda switches** are linked by a `channel` string. Touching a switch opens every gate on that channel with a fade-out and a disabled body; gates with no matching switch fail level validation.
+- **Moving platforms** carry the player along their path without sliding off.
+- **NPCs** deliver short Banglish dialogue lines with an authored fallback, so conversations never stall.
+
+## AI usage disclosure
+
+This project was built with the help of Claude (Anthropic) as the AI coding assistant.
+
+## Audio credits
+
+Voice lines generated with ElevenLabs (elevenlabs.io). The pre-generated mp3 files live in `public/audio/` (`jump`, `stomp`, `hurt`, `blackout`, `jam`, `win`); there are no runtime ElevenLabs calls. Sound effects and music are synthesized with WebAudio. The game runs without the mp3 files. Gameplay art is procedural canvas textures generated in `src/core/textures.ts`; `public/assets/` only holds small, unused demo PNG examples from the starter.
+
+<!-- AI-NETAR -->
+The Netar NPC can use an OpenAI-compatible endpoint for dynamic lines.
+Without any key or server, or on timeout or error, the game uses authored
+fallback lines and never stalls. No API key is stored in the repo.
 
 ## Hackathon rules and judging
 
@@ -59,7 +99,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "Mirpur Road"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- **1-1 "Mirpur Road"**, **1-2 "Bazaar Run"** and **1-3 "Launch Ghat"**, plus `_template.json` for new levels.
 - **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
 - **Code-made audio** in `src/systems/Audio.ts` (music, coin, jump, Tender, stomp, win) with optional voice lines in `public/audio/` and a persisted `M` mute key.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
@@ -78,7 +118,7 @@ src/
   core/                   event bus, entity registry, procedural art, animations
   content/                hero spec + custom entity registrations
   data/legend.ts          map character -> tile kind rules
-  entities/               Player, Enemy, Walker, Coin, Npc, Goal, MovingPlatform
+  entities/               Player, Coin, Tender, Checkpoint, Generator, Gate, AddaSwitch, Goal, MovingPlatform, Npc, Spring, Spikes, enemies/ (Walker, Jam, Cng, DamBolt)
   levels/                 worlds.ts + world1/*.json
   scenes/                 Boot, Title, LevelSelect, Game, HUD, Pause, Result
   systems/                input, save, run state, level builder, audio, voice, sfx
