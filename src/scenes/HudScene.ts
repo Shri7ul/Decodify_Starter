@@ -17,6 +17,7 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private tenderText?: Phaser.GameObjects.Text;
+  private tenderTotal = 0;
   private toast!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
@@ -48,8 +49,10 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
-    // The Tender counter only exists in levels that actually contain one.
-    if ((level?.objects ?? []).some((object) => object.type === 'tender')) {
+    // The Tender counter only exists in levels that actually contain one, and
+    // it shows progress ("1/3") so the completion bonus is discoverable.
+    this.tenderTotal = (level?.objects ?? []).filter((object) => object.type === 'tender').length;
+    if (this.tenderTotal > 0) {
       this.add.image(266, 27, TEX.tender).setScrollFactor(0).setDepth(DEPTH.hud);
       this.tenderText = this.add
         .text(284, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#7ef2d0' })
@@ -126,9 +129,9 @@ export class HudScene extends Phaser.Scene {
   private refreshStats(): void {
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
-    this.tenderText?.setText(`${gameState.levelTenders}`);
+    this.tenderText?.setText(`${gameState.levelTenders}/${this.tenderTotal}`);
     const filled = '♥'.repeat(gameState.lives);
-    const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
+    const empty = '♡'.repeat(Math.max(0, gameState.maxLives - gameState.lives));
     this.livesText.setText(filled + empty);
   }
 

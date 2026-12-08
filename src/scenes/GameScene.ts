@@ -51,6 +51,8 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private dying = false;
+  /** How many Tenders this level contains; drives the completion bonus. */
+  private tenderTotal = 0;
   private tuning?: TuningPanel;
   /** Player body bottom on the previous frame, for the stomp rule. */
   private prevPlayerBottom = 0;
@@ -72,6 +74,7 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.tenderTotal = (def.objects ?? []).filter((object) => object.type === 'tender').length;
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -213,9 +216,25 @@ export class GameScene extends Phaser.Scene {
 
   private handleTender(tender: Tender): void {
     if (!tender.collect()) return;
+    const isFirst = gameState.levelTenders === 0;
     gameState.addTender();
     this.burst(tender.x, tender.y, 0xf4f8ff, 10);
     this.popup(tender.x, tender.y, 'TENDER +50', '#7ef2d0');
+
+    // Teach the bonus on the first pickup (when there is more than one to go).
+    if (isFirst && this.tenderTotal > 1) {
+      bus.emit('toast', { text: 'Shob Tender nao: +1 life!' });
+    }
+
+    const bonus = gameState.claimTenderBonus(this.tenderTotal);
+    if (bonus) {
+      bus.emit('toast', {
+        text:
+          bonus === 'life'
+            ? 'All Tenders collected! +1 life, +300'
+            : 'All Tenders collected! +300 points',
+      });
+    }
   }
 
   private handleEnemy(enemy: Enemy): void {
