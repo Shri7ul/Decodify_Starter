@@ -163,7 +163,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
-  /** Death animation. The scene decides when to restart. */
+  /** Death animation. The scene decides when to respawn or restart. */
   kill(): void {
     if (this.dead) return;
     this.dead = true;
@@ -179,5 +179,29 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       duration: 550,
       delay: 120,
     });
+  }
+
+  /**
+   * Put the hero back on their feet at a checkpoint (or the level start).
+   *
+   * Everything transient — the death tween, the faded alpha, the hurt tint,
+   * the disabled collisions, the jump buffers — is cleared here. A short
+   * invulnerability window stops an enemy standing at the stall from taking
+   * the heart straight back.
+   */
+  revive(x: number, y: number): void {
+    this.scene.tweens.killTweensOf(this);
+    this.dead = false;
+    this.body.checkCollision.none = false;
+    this.body.setAllowGravity(true);
+    this.body.setVelocity(0, 0);
+    this.body.reset(x, y);
+    this.setAlpha(1);
+    this.clearTint();
+    this.invulnUntil = this.scene.time.now + 900;
+    this.coyote = 0;
+    this.buffer = 0;
+    this.jumpCutDone = true;
+    this.play(PLAYER_ANIM.idle, true);
   }
 }

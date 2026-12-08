@@ -361,6 +361,11 @@
       "y": 11
     },
     {
+      "type": "checkpoint",
+      "x": 85,
+      "y": 15
+    },
+    {
       "type": "npc.keeper",
       "x": 7,
       "y": 15,

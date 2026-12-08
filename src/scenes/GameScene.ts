@@ -6,6 +6,7 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -28,6 +29,7 @@ import type { LevelDef, RunResult } from '@/types';
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
   tenders: Phaser.Physics.Arcade.Group;
+  checkpoints: Phaser.Physics.Arcade.Group;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -54,6 +56,8 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private dying = false;
+  /** Where a lost life puts the player back: level start until a stall is lit. */
+  private respawn = { x: 0, y: 0 };
   /** How many Tenders this level contains; drives the completion bonus. */
   private tenderTotal = 0;
   private tuning?: TuningPanel;
@@ -100,6 +104,7 @@ export class GameScene extends Phaser.Scene {
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
       tenders: this.physics.add.group({ allowGravity: false }),
+      checkpoints: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
@@ -111,6 +116,9 @@ export class GameScene extends Phaser.Scene {
     this.level.build();
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    // Scene instances are reused. Without this reset a death in a level with
+    // a checkpoint would respawn at the *previous* attempt's stall.
+    this.respawn = { x: spawn.x, y: spawn.y };
     this.player = createPlayer(this, spawn.x, spawn.y);
 
     this.setupCamera();
@@ -188,6 +196,10 @@ export class GameScene extends Phaser.Scene {
       this.handleTender(object as Tender);
     });
 
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
+      this.handleCheckpoint(object as Checkpoint);
+    });
+
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
       this.handleEnemy(object as Enemy);
     });
@@ -256,6 +268,16 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private handleCheckpoint(checkpoint: Checkpoint): void {
+    if (!checkpoint.activate()) return;
+    // The stall's tile is the *standing* tile, the same convention as
+    // `playerStart`, so its centre is a safe place to put the hero back.
+    this.respawn = { x: checkpoint.x, y: checkpoint.y };
+    audio.sfxCheckpoint();
+    bus.emit('toast', { text: 'Checkpoint! Tea break saved.' });
+    this.popup(checkpoint.x, checkpoint.y - 24, 'CHECKPOINT', '#7ef2d0');
+  }
+
   private handleEnemy(enemy: Enemy): void {
     if (!enemy.alive) return;
 
@@ -305,8 +327,17 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(140, 0.009);
 
     this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
-      else this.gameOver();
+      if (!alive) {
+        this.gameOver();
+        return;
+      }
+      // Respawn in place: the world is *not* rebuilt, so everything already
+      // collected (coins, Tenders, score) stays collected. Only the hero is
+      // moved back — R / Retry / the next level rebuild from the start.
+      this.player.revive(this.respawn.x, this.respawn.y);
+      this.dying = false;
+      this.prevPlayerBottom = this.player.body.bottom;
+      input.clearTransient();
     });
   }
 

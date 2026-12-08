@@ -21,6 +21,8 @@ export const TEX = {
   npc: 'npc',
   coin: 'coin',
   tender: 'tender',
+  checkpoint: 'checkpoint',
+  damBolt: 'dam-bolt',
   goal: 'goal',
   spring: 'spring',
   spike: 'spike',
@@ -388,6 +390,110 @@ function drawTender(ctx: Ctx): void {
   ctx.fill();
 }
 
+/** A roadside tea stall: striped awning, counter, two cups and a kettle. */
+function drawCheckpoint(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 44);
+
+  // awning
+  ctx.fillStyle = '#d9534f';
+  ctx.fillRect(2, 3, 28, 10);
+  ctx.fillStyle = '#fff3e0';
+  for (let i = 0; i < 4; i++) ctx.fillRect(3 + i * 7, 3, 4, 10);
+  ctx.fillStyle = '#7a2b28';
+  ctx.fillRect(1, 12, 30, 3);
+
+  // poles
+  ctx.fillStyle = '#6b4a32';
+  ctx.fillRect(4, 13, 3, 24);
+  ctx.fillRect(25, 13, 3, 24);
+
+  // counter
+  ctx.fillStyle = '#8b5e3c';
+  rounded(ctx, 3, 30, 26, 10, 2);
+  ctx.fill();
+  ctx.fillStyle = '#b9855a';
+  ctx.fillRect(5, 31, 22, 3);
+
+  // cups
+  ctx.fillStyle = '#f4f8ff';
+  rounded(ctx, 9, 24, 6, 6, 1);
+  ctx.fill();
+  rounded(ctx, 18, 24, 6, 6, 1);
+  ctx.fill();
+  ctx.fillStyle = '#a8612f';
+  ctx.fillRect(10, 25, 4, 2);
+  ctx.fillRect(19, 25, 4, 2);
+
+  // kettle
+  ctx.fillStyle = '#3d4450';
+  rounded(ctx, 13, 16, 7, 6, 2);
+  ctx.fill();
+  ctx.strokeStyle = '#3d4450';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, 18);
+  ctx.lineTo(24, 16);
+  ctx.stroke();
+
+  // steam
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(12, 22);
+  ctx.quadraticCurveTo(10, 19, 12, 17);
+  ctx.moveTo(21, 22);
+  ctx.quadraticCurveTo(23, 19, 21, 17);
+  ctx.stroke();
+}
+
+/** A "Dam-er Bolt": a brass bolt wearing a price-hike tag. */
+function drawDamBolt(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 32, 32);
+
+  // shaft + thread
+  ctx.fillStyle = '#c8a03c';
+  rounded(ctx, 13, 12, 8, 17, 2);
+  ctx.fill();
+  ctx.fillStyle = '#8f6d21';
+  ctx.fillRect(13, 16, 8, 2);
+  ctx.fillRect(13, 20, 8, 2);
+  ctx.fillRect(13, 24, 8, 2);
+
+  // hex head
+  ctx.fillStyle = '#f0c95b';
+  ctx.beginPath();
+  ctx.moveTo(10, 12);
+  ctx.lineTo(12, 5);
+  ctx.lineTo(22, 5);
+  ctx.lineTo(24, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fff0b8';
+  ctx.fillRect(12, 6, 10, 2);
+
+  // price tag
+  ctx.fillStyle = '#ef476f';
+  ctx.beginPath();
+  ctx.moveTo(3, 4);
+  ctx.lineTo(15, 4);
+  ctx.lineTo(18, 9);
+  ctx.lineTo(15, 14);
+  ctx.lineTo(3, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('+', 10, 11);
+
+  // feet
+  ctx.fillStyle = '#4a3a12';
+  rounded(ctx, 12, 28, 4, 3, 1);
+  ctx.fill();
+  rounded(ctx, 18, 28, 4, 3, 1);
+  ctx.fill();
+}
+
 function drawHero(ctx: Ctx): void {
   const ink = '#241a12';
   const body = '#f7a83c';
@@ -521,6 +627,8 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.jam, 48, 32, drawJam);
   makeCanvas(scene, TEX.cng, 40, 28, drawCng);
   makeCanvas(scene, TEX.tender, 24, 24, drawTender);
+  makeCanvas(scene, TEX.checkpoint, 32, 44, drawCheckpoint);
+  makeCanvas(scene, TEX.damBolt, 32, 32, drawDamBolt);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';

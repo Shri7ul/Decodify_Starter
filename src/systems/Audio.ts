@@ -316,6 +316,12 @@ class AudioSystem {
     window.setTimeout(() => this.blip(930, 1240, 0.12, 'triangle', 0.08), 90);
   }
 
+  /** A short rising chime when a checkpoint lights up. */
+  sfxCheckpoint(): void {
+    window.setTimeout(() => this.blip(392, 392, 0.14, 'triangle', 0.07), 0);
+    window.setTimeout(() => this.blip(587, 587, 0.2, 'triangle', 0.08), 100);
+  }
+
   sfxStomp(): void {
     this.blip(190, 70, 0.1, 'square', 0.1);
   }
