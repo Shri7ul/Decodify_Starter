@@ -47,6 +47,15 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xfff3d8,
     accent: 0xc2552f,
   },
+  // River ghat: cool water light, muted far bank. Gold coins, white Tenders,
+  // the orange hero and the red HARTAL shutters stay easy to pick out.
+  river: {
+    sky: 0x8fd0e0,
+    hillFar: 0x6fa8bf,
+    hillNear: 0x4e7f9c,
+    cloud: 0xf0fbff,
+    accent: 0x2f7f9c,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {

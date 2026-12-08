@@ -63,7 +63,7 @@ export interface LevelDef {
   loadShedding?: LoadSheddingConfig;
 }
 
-export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'jam' | 'bazaar';
+export type ThemeName = 'meadow' | 'cave' | 'dusk' | 'jam' | 'bazaar' | 'river';
 
 /** Theme colours + which tile textures to draw. */
 export interface Theme {
