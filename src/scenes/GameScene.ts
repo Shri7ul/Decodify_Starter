@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { aiConfigured, askLines } from '@/ai/client';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
@@ -24,6 +25,12 @@ import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { phaseAt, type ShedPhase } from '@/systems/loadShedding';
+import {
+  buildNetarPrompt,
+  fallbackNetarLines,
+  filterNetarLines,
+  NETAR_UI_TIMEOUT_MS,
+} from '@/systems/netar';
 import { save } from '@/systems/SaveManager';
 import { playSfx } from '@/systems/sfx';
 import { isStomp } from '@/systems/stomp';
@@ -85,6 +92,12 @@ export class GameScene extends Phaser.Scene {
   private openedChannels = resetChannels();
   private gateSnapshot = resetChannels();
 
+  // AI Netar. The token is replaced on every create(), restart, level change,
+  // death and completion, so a late reply can never write into a newer attempt.
+  private netarToken: object = {};
+  private netarDeaths = 0;
+  private levelStartedAt = 0;
+
   /** Music ducks while the pause overlay is open, whoever opened it. */
   private onScenePause = (): void => audio.duck(true);
   private onSceneResume = (): void => audio.duck(false);
@@ -113,6 +126,9 @@ export class GameScene extends Phaser.Scene {
     this.shade = undefined;
     this.openedChannels = resetChannels();
     this.gateSnapshot = resetChannels();
+    this.netarToken = {};
+    this.netarDeaths = 0;
+    this.levelStartedAt = this.time.now;
 
     // Scene listeners survive a restart, so replace them rather than stack them.
     this.events.off(Phaser.Scenes.Events.PAUSE, this.onScenePause);
@@ -175,6 +191,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    this.scheduleNetar();
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -285,6 +302,53 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
+    });
+  }
+
+  /**
+   * Ask for one dynamic Netar line after the level has loaded. The request is
+   * fire-and-forget: it is never awaited in update(), and our own short deadline
+   * means an offline or hanging endpoint cannot stall the game. Authored lines
+   * are already on the NPC, so failure simply leaves them in place.
+   */
+  private scheduleNetar(): void {
+    const npc = this.groups.npcs.getChildren()[0] as Npc | undefined;
+    if (!npc) return;
+
+    const token = this.netarToken;
+    this.time.delayedCall(1_200, () => {
+      if (this.netarToken !== token || !npc.active) return;
+
+      const elapsed = Math.max(0, Math.floor((this.time.now - this.levelStartedAt) / 1000));
+
+      // No `.env.local` means no request at all: no network error in the
+      // console, and the authored lines are in place before the player arrives.
+      if (!aiConfigured()) {
+        if (this.netarToken === token && npc.active) {
+          npc.setLines(fallbackNetarLines(this.netarDeaths, elapsed));
+        }
+        return;
+      }
+
+      const { system, prompt } = buildNetarPrompt({
+        levelName: this.levelDef.name,
+        deaths: this.netarDeaths,
+        elapsedSeconds: elapsed,
+      });
+
+      const deadline = new Promise<string[] | null>((resolve) => {
+        window.setTimeout(() => resolve(null), NETAR_UI_TIMEOUT_MS);
+      });
+      const reply = askLines(prompt, { system })
+        .then((lines) => filterNetarLines(lines))
+        .catch(() => []);
+
+      void Promise.race([reply, deadline]).then((lines) => {
+        if (this.netarToken !== token || !npc.active || this.finished || this.dying) return;
+        npc.setLines(
+          lines && lines.length > 0 ? lines : fallbackNetarLines(this.netarDeaths, elapsed),
+        );
+      });
     });
   }
 
@@ -452,6 +516,9 @@ export class GameScene extends Phaser.Scene {
   private killPlayer(): void {
     if (this.dying || this.finished) return;
     this.dying = true;
+    // A reply from the previous life must not land after the respawn.
+    this.netarDeaths += 1;
+    this.netarToken = {};
     // A new attempt starts with a fresh power cycle and no generator boost.
     this.shedElapsed = 0;
     this.shedPhase = 'on';
@@ -499,6 +566,7 @@ export class GameScene extends Phaser.Scene {
     if (this.finished || this.dying) return;
     if (gameState.lives <= 0) return;
     this.finished = true;
+    this.netarToken = {};
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;

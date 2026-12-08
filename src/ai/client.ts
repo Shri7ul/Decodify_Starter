@@ -51,6 +51,15 @@ export function aiConfig(): AiConfig {
 }
 
 /**
+ * True only when a project has explicitly configured an endpoint in
+ * `.env.local`. With no configuration we never touch the network at all, so an
+ * offline build stays silent and shows only the authored dialogue.
+ */
+export function aiConfigured(): boolean {
+  return env('VITE_AI_BASE_URL') !== undefined || env('VITE_AI_API_KEY') !== undefined;
+}
+
+/**
  * Ask the gateway for plain text. Returns `null` for every failure (offline,
  * CORS, timeout, bad status, empty reply) so callers can fall back silently.
  */
