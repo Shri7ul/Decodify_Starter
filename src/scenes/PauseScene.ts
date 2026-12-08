@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { uiPalette } from '@/config/uiTheme';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
 
@@ -16,7 +17,7 @@ export class PauseScene extends Phaser.Scene {
     input.clearTransient();
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.72)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, uiPalette(this.levelId).pauseTint, 0.72)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay - 1);

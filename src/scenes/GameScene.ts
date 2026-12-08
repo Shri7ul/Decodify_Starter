@@ -5,6 +5,10 @@ import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
+
+/** Last level started in this page session; used only to gate the intro banner. */
+let lastStartedLevelId = '';
+
 import { TEX } from '@/core/textures';
 import { openChannel, resetChannels } from '@/systems/channels';
 import { createPlayer } from '@/content/player';
@@ -178,7 +182,11 @@ export class GameScene extends Phaser.Scene {
     this.setupCollisions();
 
     // HUD is a parallel scene so it never scrolls or fades with the camera.
-    this.scene.launch(SCENES.HUD, { levelId: def.id });
+    // The intro banner is a fresh-level-only visual; R/retry keeps the same
+    // level id, so it is suppressed there and after a checkpoint respawn.
+    const showIntro = lastStartedLevelId !== def.id;
+    lastStartedLevelId = def.id;
+    this.scene.launch(SCENES.HUD, { levelId: def.id, showIntro });
     this.scene.bringToTop(SCENES.HUD);
 
     bus.emit('level:started', {

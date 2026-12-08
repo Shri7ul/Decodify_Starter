@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { uiPalette } from '@/config/uiTheme';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
@@ -28,9 +29,10 @@ export class HudScene extends Phaser.Scene {
     super(SCENES.HUD);
   }
 
-  create(data: { levelId?: string }): void {
+  create(data: { levelId?: string; showIntro?: boolean }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     this.toastTimer = undefined;
+    const palette = uiPalette(this.levelId);
     // Scenes are reused: `create` runs again on every level start. The Tender
     // counter is only built for levels that contain one, so without this reset
     // a level without Tenders would keep the previous level's destroyed Text
@@ -40,15 +42,25 @@ export class HudScene extends Phaser.Scene {
     const level = getLevel(this.levelId);
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 54, 0x0b1220, 0.5)
+      .rectangle(0, 0, GAME.WIDTH, 54, palette.panel, 0.82)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
 
+    // River levels get a subtle foam ripple under the HUD bar.
+    if (this.levelId === '1-3') {
+      for (let i = 0; i < 18; i += 1) {
+        this.add
+          .rectangle(12 + i * 54, 57 + (i % 2) * 2, 34, 2, 0xf0fbff, 0.42)
+          .setScrollFactor(0)
+          .setDepth(DEPTH.hud - 1);
+      }
+    }
+
     this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
 
     this.coinsText = this.add
-      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
+      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: palette.accentText })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -63,7 +75,13 @@ export class HudScene extends Phaser.Scene {
     if (this.tenderTotal > 0) {
       this.add.image(266, 27, TEX.tender).setScrollFactor(0).setDepth(DEPTH.hud);
       this.tenderText = this.add
-        .text(284, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#7ef2d0' })
+        .text(284, 27, '', {
+          fontFamily: GAME.MONO,
+          fontSize: '14px',
+          color: this.levelId === '1-2' ? '#3a1c0a' : '#7ef2d0',
+          backgroundColor: this.levelId === '1-2' ? '#ffd166' : undefined,
+          padding: this.levelId === '1-2' ? { x: 6, y: 3 } : undefined,
+        })
         .setOrigin(0, 0.5)
         .setDepth(DEPTH.hud);
     }
@@ -77,6 +95,15 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
       .setShadow(0, 2, '#00000088', 3);
+
+    this.add
+      .text(GAME.WIDTH - 96, 7, level?.name ?? '', {
+        fontFamily: GAME.MONO,
+        fontSize: '14px',
+        color: palette.accentText,
+      })
+      .setOrigin(1, 0)
+      .setDepth(DEPTH.hud);
 
     this.livesText = this.add
       .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
@@ -99,7 +126,7 @@ export class HudScene extends Phaser.Scene {
         fontFamily: GAME.FONT,
         fontSize: '16px',
         color: '#ffffff',
-        backgroundColor: '#0b1220cc',
+        backgroundColor: palette.toast,
         padding: { x: 14, y: 8 },
         align: 'center',
         wordWrap: { width: 620 },
@@ -109,6 +136,7 @@ export class HudScene extends Phaser.Scene {
       .setAlpha(0);
 
     this.refreshStats();
+    if (data.showIntro && level) this.showIntroBanner(palette, level.name);
 
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
@@ -136,10 +164,64 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
+  /** Non-blocking level intro: fades in and out without touching input. */
+  private showIntroBanner(
+    palette: ReturnType<typeof uiPalette>,
+    name: string,
+  ): void {
+    const y = 118;
+    const plate = this.add
+      .rectangle(GAME.WIDTH / 2, y, 520, 86, palette.panel, 0.94)
+      .setStrokeStyle(2, palette.accent, 0.9)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud + 2)
+      .setAlpha(0);
+    const title = this.add
+      .text(GAME.WIDTH / 2, y - 17, name, {
+        fontFamily: GAME.FONT,
+        fontSize: '28px',
+        fontStyle: 'bold',
+        color: palette.accentText,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud + 3)
+      .setAlpha(0);
+    const sub = this.add
+      .text(GAME.WIDTH / 2, y + 19, palette.bannerSub, {
+        fontFamily: GAME.FONT,
+        fontSize: '16px',
+        color: '#ffffff',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud + 3)
+      .setAlpha(0);
+    const group = [plate, title, sub];
+    this.tweens.add({
+      targets: group,
+      alpha: 1,
+      duration: 240,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        this.time.delayedCall(950, () => {
+          this.tweens.add({
+            targets: group,
+            alpha: 0,
+            duration: 300,
+            onComplete: () => group.forEach((object) => object.destroy()),
+          });
+        });
+      },
+    });
+  }
+
   private refreshStats(): void {
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
-    this.tenderText?.setText(`${gameState.levelTenders}/${this.tenderTotal}`);
+    this.tenderText?.setText(
+      this.levelId === '1-2'
+        ? `Tender ${gameState.levelTenders}/${this.tenderTotal}`
+        : `${gameState.levelTenders}/${this.tenderTotal}`,
+    );
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, gameState.maxLives - gameState.lives));
     this.livesText.setText(filled + empty);
