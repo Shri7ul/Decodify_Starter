@@ -38,6 +38,15 @@ export const THEMES: Record<ThemeName, Theme> = {
     cloud: 0xf0e7d4,
     accent: 0xa8612f,
   },
+  // Warm market light, muted stalls behind the play field. Gold coins, white
+  // tenders, the orange hero and the red Dam-er Bolt all stay readable.
+  bazaar: {
+    sky: 0xe4d2ad,
+    hillFar: 0xc0a678,
+    hillNear: 0x92764d,
+    cloud: 0xfff3d8,
+    accent: 0xc2552f,
+  },
 };
 
 export function resolveTheme(name?: string): Theme {

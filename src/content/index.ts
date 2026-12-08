@@ -6,6 +6,7 @@ import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Tender } from '@/entities/Tender';
 import { Cng } from '@/entities/enemies/Cng';
+import { DamBolt } from '@/entities/enemies/DamBolt';
 import { Jam } from '@/entities/enemies/Jam';
 import { Walker } from '@/entities/enemies/Walker';
 
@@ -36,6 +37,8 @@ registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y
 registerEntity('enemy.jam', (scene, spec) => new Jam(scene, spec.x, spec.y));
 
 registerEntity('enemy.cng', (scene, spec) => new Cng(scene, spec.x, spec.y));
+
+registerEntity('enemy.damBolt', (scene, spec) => new DamBolt(scene, spec.x, spec.y));
 
 registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
 
