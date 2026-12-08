@@ -73,6 +73,7 @@ export class GameScene extends Phaser.Scene {
   private shedElapsed = 0;
   private shedPhase: ShedPhase = 'on';
   private shedBoostUntil = 0;
+  private shedHintShown = false;
   private shade?: Phaser.GameObjects.Image;
 
   /** Music ducks while the pause overlay is open, whoever opened it. */
@@ -99,6 +100,7 @@ export class GameScene extends Phaser.Scene {
     this.shedElapsed = 0;
     this.shedPhase = 'on';
     this.shedBoostUntil = 0;
+    this.shedHintShown = false;
     this.shade = undefined;
 
     // Scene listeners survive a restart, so replace them rather than stack them.
@@ -360,6 +362,10 @@ export class GameScene extends Phaser.Scene {
       this.shade.setVisible(false);
       return;
     }
+    if (!this.shedHintShown) {
+      this.shedHintShown = true;
+      bus.emit('toast', { text: 'Load shedding! Grab a generator to restore the lights.' });
+    }
 
     const boosted = time < this.shedBoostUntil;
     // A paused scene does not run update(), so the cycle freezes by itself.
@@ -415,6 +421,7 @@ export class GameScene extends Phaser.Scene {
     this.shedElapsed = 0;
     this.shedPhase = 'on';
     this.shedBoostUntil = 0;
+    this.shedHintShown = false;
     this.shade?.setVisible(false);
 
     this.player.kill();
