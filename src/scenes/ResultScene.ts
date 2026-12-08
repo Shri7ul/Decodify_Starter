@@ -4,6 +4,7 @@ import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
+import { stopVoice } from '@/systems/voice';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
 
@@ -84,15 +85,22 @@ export class ResultScene extends Phaser.Scene {
     }
 
     if (complete && next) {
-      new Button(this, GAME.WIDTH / 2, 392, `Next: ${next.name}`, {
+      new Button(this, GAME.WIDTH / 2, 368, `Next: ${next.name}`, {
         primary: true,
         onClick: () => this.startNext(next.id),
       });
+      new Button(this, GAME.WIDTH / 2, 422, 'Retry this level', { onClick: () => this.retry() });
+      new Button(this, GAME.WIDTH / 2, 476, 'Level select', { onClick: () => this.toSelect() });
+    } else if (complete) {
+      new Button(this, GAME.WIDTH / 2, 392, 'Level select', {
+        primary: true,
+        onClick: () => this.toSelect(),
+      });
       new Button(this, GAME.WIDTH / 2, 452, 'Retry this level', { onClick: () => this.retry() });
     } else {
-      new Button(this, GAME.WIDTH / 2, 392, complete ? 'Back to level select' : 'Try again', {
-        primary: !complete,
-        onClick: () => (complete ? this.toSelect() : this.retry()),
+      new Button(this, GAME.WIDTH / 2, 392, 'Try again', {
+        primary: true,
+        onClick: () => this.retry(),
       });
       new Button(this, GAME.WIDTH / 2, 452, 'Level select', { onClick: () => this.toSelect() });
     }
@@ -102,19 +110,24 @@ export class ResultScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 26,
         complete && next
-          ? 'ENTER  next      R  retry      ESC  level select'
-          : 'ENTER / ESC  level select      R  retry',
+          ? 'ENTER / SPACE  next      R  retry      ESC  level select'
+          : 'ENTER / SPACE  level select      R  retry',
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
       )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    this.input.keyboard?.on('keydown-ENTER', () => {
+    const advance = (): void => {
       if (complete && next) this.startNext(next.id);
       else this.toSelect();
-    });
+    };
+    this.input.keyboard?.on('keydown-ENTER', advance);
+    this.input.keyboard?.on('keydown-SPACE', advance);
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
+
+    // The win line may finish on this screen; leaving it stops the line.
+    this.events.once('shutdown', () => stopVoice());
   }
 
   private startNext(levelId: string): void {

@@ -29,6 +29,12 @@ export class HudScene extends Phaser.Scene {
 
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
+    // Scenes are reused: `create` runs again on every level start. The Tender
+    // counter is only built for levels that contain one, so without this reset
+    // a level without Tenders would keep the previous level's destroyed Text
+    // and `refreshStats()` would throw, aborting the whole HUD.
+    this.tenderText = undefined;
+    this.tenderTotal = 0;
     const level = getLevel(this.levelId);
 
     this.add

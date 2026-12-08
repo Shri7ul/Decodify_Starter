@@ -2,14 +2,14 @@
 
 Six short voice lines, loaded automatically by `PreloadScene`:
 
-| Key        | File           | When                   |
-| ---------- | -------------- | ---------------------- |
-| `jump`     | `jump.mp3`     | player jumps           |
-| `stomp`    | `stomp.mp3`    | enemy stomped          |
-| `hurt`     | `hurt.mp3`     | player takes a hit     |
-| `blackout` | `blackout.mp3` | player dies            |
-| `jam`      | `jam.mp3`      | a Jam enemy is stomped |
-| `win`      | `win.mp3`      | level complete         |
+| Key        | File           | When                                             |
+| ---------- | -------------- | ------------------------------------------------ |
+| `jump`     | `jump.mp3`     | player jumps (voice at most once every 8 s)      |
+| `stomp`    | `stomp.mp3`    | walker or CNG stomped                            |
+| `hurt`     | `hurt.mp3`     | player loses a heart, or dies                    |
+| `blackout` | `blackout.mp3` | reserved for load-shedding — not wired yet       |
+| `jam`      | `jam.mp3`      | Jam stomped (replaces the stomp line)            |
+| `win`      | `win.mp3`      | level complete (never interrupted by other lines) |
 
 The background music and the coin / jump / Tender / stomp / win effects are
 generated with WebAudio in `src/systems/Audio.ts` — they need no files.

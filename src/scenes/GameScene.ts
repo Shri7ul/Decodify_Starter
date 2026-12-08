@@ -21,6 +21,7 @@ import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
 import { playSfx } from '@/systems/sfx';
 import { isStomp } from '@/systems/stomp';
+import { stopVoice } from '@/systems/voice';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
@@ -136,6 +137,8 @@ export class GameScene extends Phaser.Scene {
       this.tuning = undefined;
       // Restarting or quitting while paused must not leave the music ducked.
       audio.duck(false);
+      // Leaving the level stops every voice line except a win still on Result.
+      stopVoice('win');
     });
   }
 
@@ -296,7 +299,8 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
-    playSfx(this, 'blackout');
+    // Death is still a hurt: "blackout" is reserved for load-shedding later.
+    playSfx(this, 'hurt');
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 

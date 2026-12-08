@@ -7,7 +7,6 @@ const COOLDOWN: Record<string, number> = {
   stomp: 90,
   hurt: 400,
   jam: 120,
-  blackout: 600,
   win: 900,
 };
 
@@ -16,8 +15,15 @@ const players = new Map<string, Phaser.Sound.BaseSound>();
 let current: Phaser.Sound.BaseSound | null = null;
 const lastPlayed: Record<string, number> = {};
 
+/** Once the win line starts, nothing may interrupt it. */
+let winLock = false;
+
 audio.subscribe((muted) => {
-  if (muted) current?.stop();
+  if (muted && current) {
+    current.stop();
+    current = null;
+    winLock = false;
+  }
 });
 
 /**
@@ -27,6 +33,7 @@ audio.subscribe((muted) => {
  */
 export function playVoice(scene: Phaser.Scene, key: string): boolean {
   if (audio.isMuted) return true;
+  if (winLock) return true;
   if (!scene.cache.audio.exists(key)) return false;
 
   const now = scene.time.now;
@@ -44,9 +51,22 @@ export function playVoice(scene: Phaser.Scene, key: string): boolean {
     sound.stop();
     sound.play();
     current = sound;
+    if (key === 'win') winLock = true;
     lastPlayed[key] = now;
     return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * Stop whatever is speaking, e.g. when a level is left. Pass `'win'` to let the
+ * level-complete line finish on the result screen.
+ */
+export function stopVoice(keep?: string): void {
+  if (current && current.key !== keep) {
+    current.stop();
+    current = null;
+  }
+  if (keep !== 'win') winLock = false;
 }
