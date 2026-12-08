@@ -3,6 +3,9 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { Tender } from '@/entities/Tender';
+import { Cng } from '@/entities/enemies/Cng';
+import { Jam } from '@/entities/enemies/Jam';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -23,7 +26,13 @@ import { Walker } from '@/entities/enemies/Walker';
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 
+registerEntity('tender', (scene, spec) => new Tender(scene, spec.x, spec.y));
+
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
+
+registerEntity('enemy.jam', (scene, spec) => new Jam(scene, spec.x, spec.y));
+
+registerEntity('enemy.cng', (scene, spec) => new Cng(scene, spec.x, spec.y));
 
 registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
 

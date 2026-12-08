@@ -12,16 +12,19 @@ import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
+import type { Tender } from '@/entities/Tender';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
+import { isStomp } from '@/systems/stomp';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
+  tenders: Phaser.Physics.Arcade.Group;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -49,6 +52,8 @@ export class GameScene extends Phaser.Scene {
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
+  /** Player body bottom on the previous frame, for the stomp rule. */
+  private prevPlayerBottom = 0;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -78,6 +83,7 @@ export class GameScene extends Phaser.Scene {
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
+      tenders: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
@@ -124,6 +130,10 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    // Captured before the physics step, so the overlap handler can tell
+    // whether the player was above an enemy on the previous frame.
+    this.prevPlayerBottom = this.player.body.bottom;
+
     this.player.update(time, delta);
     this.carryRiders();
 
@@ -152,6 +162,10 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
       this.handleCoin(object as Coin);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.tenders, (_p, object) => {
+      this.handleTender(object as Tender);
     });
 
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
@@ -197,15 +211,27 @@ export class GameScene extends Phaser.Scene {
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
+  private handleTender(tender: Tender): void {
+    if (!tender.collect()) return;
+    gameState.addTender();
+    this.burst(tender.x, tender.y, 0xf4f8ff, 10);
+    this.popup(tender.x, tender.y, 'TENDER +50', '#7ef2d0');
+  }
+
   private handleEnemy(enemy: Enemy): void {
     if (!enemy.alive) return;
 
     const player = this.player;
-    const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
+    const stomping = isStomp({
+      velocityY: player.body.velocity.y,
+      previousBottom: this.prevPlayerBottom,
+      bottom: player.body.bottom,
+      enemyTop: enemy.body.top,
+    });
 
     if (stomping) {
       enemy.kill();
-      player.bounce();
+      player.bounce(enemy.stompBounce);
       gameState.addScore(enemy.points);
       this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
       this.cameras.main.shake(70, 0.0035);
@@ -353,5 +379,28 @@ export class GameScene extends Phaser.Scene {
     emitter.setDepth(DEPTH.effects);
     emitter.explode(quantity);
     this.time.delayedCall(700, () => emitter.destroy());
+  }
+
+  /** Short floating label, used by pickups that deserve a word. */
+  private popup(x: number, y: number, text: string, color: string): void {
+    const label = this.add
+      .text(x, y - 12, text, {
+        fontFamily: GAME.MONO,
+        fontSize: '14px',
+        color,
+        stroke: '#0b1220',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.effects);
+
+    this.tweens.add({
+      targets: label,
+      y: y - 46,
+      alpha: 0,
+      duration: 750,
+      ease: 'Cubic.easeOut',
+      onComplete: () => label.destroy(),
+    });
   }
 }

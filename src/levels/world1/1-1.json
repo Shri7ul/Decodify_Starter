@@ -326,29 +326,39 @@
       "y": 15
     },
     {
-      "type": "enemy.walker",
-      "x": 57,
+      "type": "enemy.jam",
+      "x": 55,
       "y": 15
     },
     {
-      "type": "enemy.walker",
+      "type": "enemy.cng",
       "x": 106,
       "y": 15
     },
     {
-      "type": "enemy.walker",
-      "x": 117,
+      "type": "enemy.jam",
+      "x": 137,
       "y": 15
     },
     {
       "type": "enemy.walker",
-      "x": 126,
+      "x": 143,
       "y": 15
     },
     {
-      "type": "enemy.walker",
-      "x": 140,
+      "type": "tender",
+      "x": 15,
+      "y": 12
+    },
+    {
+      "type": "tender",
+      "x": 90,
       "y": 15
+    },
+    {
+      "type": "tender",
+      "x": 124,
+      "y": 11
     },
     {
       "type": "npc.keeper",

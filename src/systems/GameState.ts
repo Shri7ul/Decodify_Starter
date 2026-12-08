@@ -13,6 +13,8 @@ class GameState {
   score = 0;
   /** Coins collected in the current level (saved as the level best). */
   levelCoins = 0;
+  /** Tenders collected in the current level. Resets on every level (re)start. */
+  levelTenders = 0;
   currentLevelId = '';
 
   startRun(levelId: string): void {
@@ -26,6 +28,7 @@ class GameState {
   startLevel(levelId: string): void {
     this.currentLevelId = levelId;
     this.levelCoins = 0;
+    this.levelTenders = 0;
   }
 
   addCoin(): void {
@@ -40,6 +43,13 @@ class GameState {
     bus.emit('score:changed', { score: this.score });
   }
 
+  /** A Tender is worth more than a coin and is counted per level. */
+  addTender(points = 50): void {
+    this.levelTenders += 1;
+    this.addScore(points);
+    bus.emit('tenders:changed', { tenders: this.levelTenders });
+  }
+
   /** Returns true when the player still has lives left. */
   loseLife(): boolean {
     this.lives = Math.max(0, this.lives - 1);
@@ -52,6 +62,7 @@ class GameState {
     this.coins = 0;
     this.score = 0;
     this.levelCoins = 0;
+    this.levelTenders = 0;
     this.currentLevelId = '';
   }
 }

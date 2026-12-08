@@ -16,8 +16,11 @@ import { seededRandom } from '@/utils/math';
 export const TEX = {
   hero: 'hero',
   walker: 'walker',
+  jam: 'jam',
+  cng: 'cng',
   npc: 'npc',
   coin: 'coin',
+  tender: 'tender',
   goal: 'goal',
   spring: 'spring',
   spike: 'spike',
@@ -310,6 +313,81 @@ function drawWalker(ctx: Ctx): void {
   frame(32, 2, -1);
 }
 
+/** A wide, slow traffic-jam block: flat roof, two windows, amber stripe. */
+function drawJam(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 48, 32);
+
+  ctx.fillStyle = '#d64545';
+  rounded(ctx, 2, 9, 44, 15, 5);
+  ctx.fill();
+  ctx.fillStyle = '#f2a03d';
+  rounded(ctx, 7, 3, 34, 9, 4);
+  ctx.fill();
+  ctx.fillStyle = '#243042';
+  ctx.fillRect(11, 5, 10, 6);
+  ctx.fillRect(27, 5, 10, 6);
+  ctx.fillStyle = '#ffe0a3';
+  ctx.fillRect(4, 18, 40, 3);
+  ctx.fillStyle = '#1f2430';
+  circle(ctx, 13, 26, 4);
+  ctx.fill();
+  circle(ctx, 35, 26, 4);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.lineWidth = 1;
+  rounded(ctx, 2, 9, 44, 15, 5);
+  ctx.stroke();
+}
+
+/** A CNG auto-rickshaw: green shell, black canopy, single headlight. */
+function drawCng(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 40, 28);
+
+  ctx.fillStyle = '#12321f';
+  rounded(ctx, 6, 2, 28, 11, 5);
+  ctx.fill();
+  ctx.fillStyle = '#2f7d4f';
+  rounded(ctx, 3, 9, 34, 13, 6);
+  ctx.fill();
+  ctx.fillStyle = '#9fe8c0';
+  ctx.fillRect(8, 12, 10, 5);
+  ctx.fillStyle = '#ffd166';
+  circle(ctx, 33, 16, 3);
+  ctx.fill();
+  ctx.fillStyle = '#1f2430';
+  circle(ctx, 11, 23, 4);
+  ctx.fill();
+  circle(ctx, 29, 23, 4);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.lineWidth = 1;
+  rounded(ctx, 3, 9, 34, 13, 6);
+  ctx.stroke();
+}
+
+/** A sealed envelope: white paper, fold lines, red wax seal. */
+function drawTender(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+
+  ctx.fillStyle = '#f4f8ff';
+  rounded(ctx, 2, 5, 20, 14, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#8fa3bd';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(3, 6);
+  ctx.lineTo(12, 13);
+  ctx.lineTo(21, 6);
+  ctx.stroke();
+  ctx.strokeStyle = '#b9c9dd';
+  ctx.lineWidth = 1;
+  rounded(ctx, 2, 5, 20, 14, 3);
+  ctx.stroke();
+  ctx.fillStyle = '#ef476f';
+  circle(ctx, 18, 16, 3);
+  ctx.fill();
+}
+
 function drawHero(ctx: Ctx): void {
   const ink = '#241a12';
   const body = '#f7a83c';
@@ -440,6 +518,9 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.jam, 48, 32, drawJam);
+  makeCanvas(scene, TEX.cng, 40, 28, drawCng);
+  makeCanvas(scene, TEX.tender, 24, 24, drawTender);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';

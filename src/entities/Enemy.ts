@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
+import { TUNING } from '@/config/physics';
 
 /**
  * Base class for anything the player can stomp.
@@ -16,6 +17,8 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   points = 100;
   /** How fast the enemy patrols, px/s. */
   speed = 60;
+  /** Upward speed the player gets when stomping this enemy. */
+  stompBounce = TUNING.stompBounce;
 
   constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame = 0) {
     super(scene, x, y, texture, frame);

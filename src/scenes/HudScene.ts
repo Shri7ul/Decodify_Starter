@@ -16,6 +16,7 @@ export class HudScene extends Phaser.Scene {
   private coinsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
+  private tenderText?: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
@@ -46,6 +47,15 @@ export class HudScene extends Phaser.Scene {
       .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
+
+    // The Tender counter only exists in levels that actually contain one.
+    if ((level?.objects ?? []).some((object) => object.type === 'tender')) {
+      this.add.image(266, 27, TEX.tender).setScrollFactor(0).setDepth(DEPTH.hud);
+      this.tenderText = this.add
+        .text(284, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#7ef2d0' })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.hud);
+    }
 
     this.add
       .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
@@ -91,6 +101,7 @@ export class HudScene extends Phaser.Scene {
 
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
+      bus.on('tenders:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
       bus.on('toast', ({ text }) => this.showToast(text)),
@@ -115,6 +126,7 @@ export class HudScene extends Phaser.Scene {
   private refreshStats(): void {
     this.coinsText.setText(`${gameState.coins}`);
     this.scoreText.setText(`SCORE ${gameState.score}`);
+    this.tenderText?.setText(`${gameState.levelTenders}`);
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, 3 - gameState.lives));
     this.livesText.setText(filled + empty);

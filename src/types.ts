@@ -63,6 +63,7 @@ export interface Theme {
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
   'coins:changed': { coins: number };
+  'tenders:changed': { tenders: number };
   'lives:changed': { lives: number };
   'score:changed': { score: number };
   'level:started': {
